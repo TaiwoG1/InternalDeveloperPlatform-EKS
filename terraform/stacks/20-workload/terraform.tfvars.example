@@ -1,0 +1,2 @@
+base_domain      = "platform.example.com"
+hub_state_bucket = "lp-tfstate-123456789012"

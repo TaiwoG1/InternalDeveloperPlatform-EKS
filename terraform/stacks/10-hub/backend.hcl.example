@@ -1,0 +1,2 @@
+bucket = "lp-tfstate-123456789012"
+region = "us-east-2"

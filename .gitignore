@@ -1,0 +1,17 @@
+.terraform/
+.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+node_modules/
+.DS_Store
+bench/results/*.csv
+bench/results/*.json
+!bench/results/.gitkeep
+bench/results/.price_cache.json

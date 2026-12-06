@@ -1,0 +1,17 @@
+image:
+  repository: launchpad/${{ values.name }}
+  tag: "latest-main"
+
+autoscaling:
+  minReplicas: ${{ values.minReplicas }}
+  maxReplicas: ${{ values.maxReplicas }}
+  targetCPUUtilizationPercentage: 60
+
+{% if values.bucket %}
+bucket:
+  enabled: true
+{% endif %}
+{% if values.database %}
+postgres:
+  enabled: true
+{% endif %}

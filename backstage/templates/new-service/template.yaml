@@ -1,0 +1,134 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: new-service
+  title: New web service
+  description: Creates a service repository, a CI pipeline and the GitOps change that deploys it to dev.
+  tags:
+    - python
+    - golden-path
+spec:
+  owner: group:default/platform
+  type: service
+  parameters:
+    - title: Service details
+      required:
+        - name
+        - team
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Lowercase letters, digits and hyphens. Becomes the repository, release and hostname.
+          pattern: "^[a-z][a-z0-9-]{2,30}$"
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          default: A web service on the platform
+        team:
+          title: Owning team
+          type: string
+          description: Value of the launchpad.io/team label
+          pattern: "^[a-z][a-z0-9-]{1,30}$"
+    - title: Platform resources
+      properties:
+        bucket:
+          title: Object storage bucket
+          type: boolean
+          default: false
+        database:
+          title: PostgreSQL database
+          type: boolean
+          default: false
+        minReplicas:
+          title: Minimum replicas
+          type: integer
+          default: 2
+          minimum: 1
+          maximum: 10
+        maxReplicas:
+          title: Maximum replicas
+          type: integer
+          default: 10
+          minimum: 2
+          maximum: 50
+    - title: Repository
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: Repository location
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+  steps:
+    - id: fetch-service
+      name: Generate service code
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          team: ${{ parameters.team }}
+          owner: ${{ (parameters.repoUrl | parseRepoUrl).owner }}
+          repo: ${{ (parameters.repoUrl | parseRepoUrl).repo }}
+
+    - id: publish
+      name: Create service repository
+      action: publish:github
+      input:
+        allowedHosts: ["github.com"]
+        description: ${{ parameters.description }}
+        repoUrl: ${{ parameters.repoUrl }}
+        defaultBranch: main
+        repoVisibility: public
+
+    - id: fetch-gitops
+      name: Generate deployment values
+      action: fetch:template
+      input:
+        url: ./gitops
+        targetPath: ./gitops-out
+        values:
+          name: ${{ parameters.name }}
+          team: ${{ parameters.team }}
+          bucket: ${{ parameters.bucket }}
+          database: ${{ parameters.database }}
+          minReplicas: ${{ parameters.minReplicas }}
+          maxReplicas: ${{ parameters.maxReplicas }}
+          owner: ${{ (parameters.repoUrl | parseRepoUrl).owner }}
+
+    - id: deploy-pr
+      name: Open deployment pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=${{ (parameters.repoUrl | parseRepoUrl).owner }}&repo=InternalDeveloperPlatform-EKS
+        branchName: service/${{ parameters.name }}
+        title: Deploy ${{ parameters.name }} to dev
+        description: |
+          Adds the values for ${{ parameters.name }} owned by ${{ parameters.team }}.
+          Merging this change makes Argo CD create the release in lp-dev.
+        sourcePath: ./gitops-out
+        targetPath: .
+        update: true
+
+    - id: register
+      name: Register in the catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Service repository
+        url: ${{ steps['publish'].output.remoteUrl }}
+      - title: Deployment pull request
+        url: ${{ steps['deploy-pr'].output.remoteUrl }}
+      - title: Open in catalog
+        icon: catalog
+        entityRef: ${{ steps['register'].output.entityRef }}

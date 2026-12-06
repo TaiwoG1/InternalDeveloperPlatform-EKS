@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  description: ${{ values.description }}
+  annotations:
+    github.com/project-slug: ${{ values.owner }}/${{ values.repo }}
+    backstage.io/kubernetes-id: ${{ values.name }}
+    grafana/dashboard-selector: "service=${{ values.name }}"
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/${{ values.team }}

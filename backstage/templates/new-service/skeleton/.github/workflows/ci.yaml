@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    uses: ${{ values.owner }}/InternalDeveloperPlatform-EKS/.github/workflows/build-service.yaml@main
+    with:
+      name: ${{ values.name }}
+    secrets: inherit

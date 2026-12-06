@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform
+  description: Platform engineering
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: launchpad
+  description: Internal developer platform
+spec:
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: hello-api
+  description: Reference service used to exercise the golden path and the benchmarks
+  annotations:
+    backstage.io/kubernetes-id: hello-api
+    grafana/dashboard-selector: "service=hello-api"
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/platform
+  system: launchpad
+---
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: templates
+spec:
+  targets:
+    - ../templates/new-service/template.yaml

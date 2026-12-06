@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r apps/hello-api/requirements.txt -r bench/requirements.txt ruff
+      - run: ruff check apps bench observability
+      - run: ruff format --check apps bench observability
+      - run: python -m pytest bench/tests apps/hello-api/tests -q
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.3
+      - run: terraform fmt -check -recursive terraform
+      - name: Validate every stack and module
+        run: |
+          for dir in terraform/stacks/*; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+      - uses: terraform-linters/setup-tflint@v4
+      - run: |
+          tflint --init
+          tflint --recursive
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+      - name: Lint charts
+        run: |
+          helm lint charts/webservice --set global.team=ci
+          for c in gitops/charts/*; do helm lint "$c"; done
+      - name: Render the golden path chart and validate it
+        run: |
+          helm template hello charts/webservice \
+            -f services/dev/platform/hello-api/values.yaml \
+            --set global.team=platform,global.environment=dev,global.registry=123456789012.dkr.ecr.us-east-2.amazonaws.com,global.baseDomain=example.com,global.certificateArn=arn:aws:acm:us-east-2:123456789012:certificate/example \
+            | kubeconform -strict -ignore-missing-schemas -summary
+      - name: Validate baseline manifests
+        run: kubeconform -strict -ignore-missing-schemas -summary bench/baseline/hello-api
+
+  yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yamllint
+      - run: yamllint -c .yamllint.yaml .

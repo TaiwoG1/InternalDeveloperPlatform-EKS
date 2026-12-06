@@ -1,0 +1,17 @@
+serviceAccount:
+  create: true
+  name: external-dns
+provider:
+  name: aws
+policy: sync
+registry: txt
+sources:
+  - ingress
+  - service
+env:
+  - name: AWS_DEFAULT_REGION
+    value: us-east-2
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi

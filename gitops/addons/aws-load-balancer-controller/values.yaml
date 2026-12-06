@@ -1,0 +1,10 @@
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+replicaCount: 2
+defaultTags:
+  managed-by: aws-load-balancer-controller
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi

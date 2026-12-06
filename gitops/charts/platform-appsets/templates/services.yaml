@@ -1,0 +1,72 @@
+{{- range $env := .Values.environments }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: services-{{ $env }}
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - clusters:
+              selector:
+                matchLabels:
+                  launchpad.io/role: workload
+                  launchpad.io/env: {{ $env }}
+          - git:
+              repoURL: {{ $.Values.repoURL }}
+              revision: {{ $.Values.revision }}
+              directories:
+                - path: services/{{ $env }}/*/*
+  template:
+    metadata:
+      name: {{ printf "{{ index .path.segments 2 }}-{{ .path.basename }}-%s" $env | quote }}
+      labels:
+        launchpad.io/team: {{ "{{ index .path.segments 2 }}" | quote }}
+        launchpad.io/service: {{ "{{ .path.basename }}" | quote }}
+    spec:
+      project: workloads
+      sources:
+        - repoURL: {{ $.Values.repoURL }}
+          targetRevision: {{ $.Values.revision }}
+          path: charts/webservice
+          helm:
+            releaseName: {{ "{{ .path.basename }}" | quote }}
+            valueFiles:
+              - {{ "$values/{{ .path.path }}/values.yaml" }}
+            parameters:
+              - name: global.team
+                value: {{ "{{ index .path.segments 2 }}" | quote }}
+              - name: global.environment
+                value: {{ $env | quote }}
+              - name: global.clusterName
+                value: {{ "{{ .name }}" | quote }}
+              - name: global.baseDomain
+                value: {{ "{{ index .metadata.annotations \"launchpad.io/base-domain\" }}" | quote }}
+              - name: global.registry
+                value: {{ "{{ index .metadata.annotations \"launchpad.io/account-id\" }}.dkr.ecr.{{ index .metadata.annotations \"launchpad.io/region\" }}.amazonaws.com" | quote }}
+              - name: global.certificateArn
+                value: {{ "{{ index .metadata.annotations \"launchpad.io/certificate-arn\" }}" | quote }}
+        - repoURL: {{ $.Values.repoURL }}
+          targetRevision: {{ $.Values.revision }}
+          ref: values
+      destination:
+        server: {{ "{{ .server }}" | quote }}
+        namespace: {{ "{{ index .path.segments 2 }}" | quote }}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+{{- end }}

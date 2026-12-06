@@ -1,0 +1,84 @@
+{{- range $a := .Values.addons }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: addon-{{ $a.name }}
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            {{- if $a.selector }}
+            {{- toYaml $a.selector | nindent 12 }}
+            {{- else }}
+            launchpad.io/managed: "true"
+            {{- end }}
+  template:
+    metadata:
+      name: {{ printf "{{ .name }}-%s" $a.name | quote }}
+    spec:
+      project: platform
+      sources:
+        {{- if $a.chart }}
+        - repoURL: {{ $a.repoURL }}
+          chart: {{ $a.chart }}
+          targetRevision: {{ $a.version | quote }}
+          helm:
+            releaseName: {{ $a.name }}
+            ignoreMissingValueFiles: true
+            valueFiles:
+              - $values/gitops/addons/{{ $a.name }}/values.yaml
+              - $values/gitops/addons/{{ $a.name }}/values.{{ "{{ index .metadata.labels \"launchpad.io/role\" }}" }}.yaml
+              - $values/gitops/addons/{{ $a.name }}/values.{{ "{{ index .metadata.labels \"launchpad.io/env\" }}" }}.yaml
+            {{- if $a.parameters }}
+            parameters:
+              {{- range $k, $v := $a.parameters }}
+              - name: {{ $k | quote }}
+                value: {{ $v | quote }}
+              {{- end }}
+            {{- end }}
+        {{- else }}
+        - repoURL: {{ $.Values.repoURL }}
+          targetRevision: {{ $.Values.revision }}
+          path: {{ $a.path }}
+          helm:
+            releaseName: {{ $a.name }}
+            ignoreMissingValueFiles: true
+            valueFiles:
+              - $values/gitops/addons/{{ $a.name }}/values.yaml
+              - $values/gitops/addons/{{ $a.name }}/values.{{ "{{ index .metadata.labels \"launchpad.io/role\" }}" }}.yaml
+              - $values/gitops/addons/{{ $a.name }}/values.{{ "{{ index .metadata.labels \"launchpad.io/env\" }}" }}.yaml
+            {{- if $a.parameters }}
+            parameters:
+              {{- range $k, $v := $a.parameters }}
+              - name: {{ $k | quote }}
+                value: {{ $v | quote }}
+              {{- end }}
+            {{- end }}
+        {{- end }}
+        - repoURL: {{ $.Values.repoURL }}
+          targetRevision: {{ $.Values.revision }}
+          ref: values
+      destination:
+        server: {{ "{{ .server }}" | quote }}
+        namespace: {{ $a.namespace }}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - ApplyOutOfSyncOnly=true
+          - SkipDryRunOnMissingResource=true
+        retry:
+          limit: 20
+          backoff:
+            duration: 20s
+            factor: 2
+            maxDuration: 5m
+{{- end }}

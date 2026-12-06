@@ -1,0 +1,24 @@
+serviceAccount:
+  name: karpenter
+replicas: 2
+controller:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+tolerations:
+  - key: CriticalAddonsOnly
+    operator: Exists
+nodeSelector:
+  launchpad.io/pool: system
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: karpenter
+serviceMonitor:
+  enabled: true

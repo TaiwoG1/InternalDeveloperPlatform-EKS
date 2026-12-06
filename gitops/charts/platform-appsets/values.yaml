@@ -1,0 +1,160 @@
+repoURL: https://github.com/TaiwoG1/InternalDeveloperPlatform-EKS.git
+revision: main
+
+# Every addon below becomes one ApplicationSet. The cluster generator picks the
+# clusters by label, so a new cluster joins by registering with the right labels.
+# Strings that contain double braces are Argo CD templates and are resolved per cluster.
+addons:
+  - name: metrics-server
+    repoURL: https://kubernetes-sigs.github.io/metrics-server
+    chart: metrics-server
+    version: 3.12.2
+    namespace: kube-system
+
+  - name: aws-load-balancer-controller
+    repoURL: https://aws.github.io/eks-charts
+    chart: aws-load-balancer-controller
+    version: 1.11.0
+    namespace: kube-system
+    parameters:
+      clusterName: '{{ .name }}'
+      region: '{{ index .metadata.annotations "launchpad.io/region" }}'
+      vpcId: '{{ index .metadata.annotations "launchpad.io/vpc-id" }}'
+
+  - name: external-dns
+    repoURL: https://kubernetes-sigs.github.io/external-dns
+    chart: external-dns
+    version: 1.15.0
+    namespace: external-dns
+    parameters:
+      txtOwnerId: '{{ .name }}'
+      domainFilters[0]: '{{ index .metadata.annotations "launchpad.io/base-domain" }}'
+      domainFilters[1]: '{{ index .metadata.annotations "launchpad.io/internal-domain" }}'
+
+  - name: kyverno
+    repoURL: https://kyverno.github.io/kyverno
+    chart: kyverno
+    version: 3.3.4
+    namespace: kyverno
+
+  - name: kyverno-policies
+    path: gitops/charts/policies
+    namespace: kyverno
+
+  - name: karpenter
+    repoURL: public.ecr.aws/karpenter
+    chart: karpenter
+    version: 1.1.1
+    namespace: kube-system
+    selector:
+      launchpad.io/scaling: karpenter
+    parameters:
+      settings.clusterName: '{{ .name }}'
+      settings.interruptionQueue: '{{ index .metadata.annotations "launchpad.io/karpenter-queue" }}'
+
+  - name: karpenter-config
+    path: gitops/charts/karpenter-config
+    namespace: kube-system
+    selector:
+      launchpad.io/scaling: karpenter
+    parameters:
+      clusterName: '{{ .name }}'
+      nodeRole: '{{ index .metadata.annotations "launchpad.io/karpenter-role" }}'
+
+  - name: cluster-autoscaler
+    repoURL: https://kubernetes.github.io/autoscaler
+    chart: cluster-autoscaler
+    version: 9.43.2
+    namespace: kube-system
+    selector:
+      launchpad.io/scaling: cluster-autoscaler
+    parameters:
+      autoDiscovery.clusterName: '{{ .name }}'
+      awsRegion: '{{ index .metadata.annotations "launchpad.io/region" }}'
+
+  - name: opentelemetry-operator
+    repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
+    chart: opentelemetry-operator
+    version: 0.74.2
+    namespace: opentelemetry
+    selector:
+      launchpad.io/managed: "true"
+
+  - name: otel-collector
+    path: gitops/charts/otel-collector
+    namespace: opentelemetry
+    parameters:
+      clusterName: '{{ .name }}'
+      internalDomain: '{{ index .metadata.annotations "launchpad.io/internal-domain" }}'
+
+  - name: kube-prometheus-stack
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    version: 67.9.0
+    namespace: monitoring
+    parameters:
+      prometheus.prometheusSpec.externalLabels.cluster: '{{ .name }}'
+      prometheus.prometheusSpec.externalLabels.env: '{{ index .metadata.labels "launchpad.io/env" }}'
+      grafana.ingress.hosts[0]: 'grafana.{{ index .metadata.annotations "launchpad.io/base-domain" }}'
+      grafana.ingress.annotations.alb\.ingress\.kubernetes\.io/certificate-arn: '{{ index .metadata.annotations "launchpad.io/certificate-arn" }}'
+
+  - name: platform-rules
+    path: gitops/charts/platform-rules
+    namespace: monitoring
+
+  - name: dashboards
+    path: gitops/charts/dashboards
+    namespace: monitoring
+    selector:
+      launchpad.io/role: hub
+
+  - name: tempo
+    repoURL: https://grafana.github.io/helm-charts
+    chart: tempo
+    version: 1.18.2
+    namespace: tracing
+    selector:
+      launchpad.io/role: hub
+
+  - name: crossplane
+    repoURL: https://charts.crossplane.io/stable
+    chart: crossplane
+    version: 1.18.2
+    namespace: crossplane-system
+    selector:
+      launchpad.io/role: workload
+
+  - name: crossplane-config
+    path: gitops/charts/crossplane-config
+    namespace: crossplane-system
+    selector:
+      launchpad.io/role: workload
+    parameters:
+      region: '{{ index .metadata.annotations "launchpad.io/region" }}'
+      clusterName: '{{ .name }}'
+      vpcId: '{{ index .metadata.annotations "launchpad.io/vpc-id" }}'
+      privateSubnetIds: '{{ index .metadata.annotations "launchpad.io/private-subnets" }}'
+      nodeSecurityGroupId: '{{ index .metadata.annotations "launchpad.io/node-sg" }}'
+
+  - name: hub-config
+    path: gitops/charts/hub-config
+    namespace: backstage
+    selector:
+      launchpad.io/role: hub
+    parameters:
+      baseDomain: '{{ index .metadata.annotations "launchpad.io/base-domain" }}'
+
+  - name: backstage
+    repoURL: https://backstage.github.io/charts
+    chart: backstage
+    version: 2.3.0
+    namespace: backstage
+    selector:
+      launchpad.io/role: hub
+    parameters:
+      ingress.host: 'backstage.{{ index .metadata.annotations "launchpad.io/base-domain" }}'
+      ingress.annotations.alb\.ingress\.kubernetes\.io/certificate-arn: '{{ index .metadata.annotations "launchpad.io/certificate-arn" }}'
+
+environments:
+  - dev
+  - prod

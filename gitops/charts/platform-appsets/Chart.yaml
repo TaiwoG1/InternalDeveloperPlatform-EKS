@@ -1,0 +1,6 @@
+apiVersion: v2
+name: platform-appsets
+description: Argo CD ApplicationSets that install platform addons on every registered cluster and deploy team services.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

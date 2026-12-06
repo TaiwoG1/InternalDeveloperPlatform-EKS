@@ -1,0 +1,25 @@
+grafana:
+  enabled: false
+  forceDeployDatasource: false
+  defaultDashboardsEnabled: false
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    remoteWrite:
+      - url: http://prometheus.platform.internal:9090/api/v1/write
+        queueConfig:
+          maxSamplesPerSend: 5000
+          capacity: 20000
+          maxShards: 10
+    resources:
+      requests:
+        cpu: 150m
+        memory: 768Mi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp2
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi

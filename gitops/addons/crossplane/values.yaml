@@ -1,0 +1,9 @@
+replicas: 2
+resourcesCrossplane:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+resourcesRBACManager:
+  requests:
+    cpu: 25m
+    memory: 64Mi

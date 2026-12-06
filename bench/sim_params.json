@@ -1,0 +1,47 @@
+{
+  "notes": {
+    "source": "Autoscaler timings follow the defaults of each project and the settings in gitops/. Latencies and prices are assumptions for the model, not measurements.",
+    "latency_assumptions": "Node and pod startup times are drawn from lognormal distributions. The medians are set for a typical region and instance mix.",
+    "price_assumptions": "Prices are illustrative per vCPU hour figures. Measured runs take prices from the AWS Pricing API through bench/cost_report.py."
+  },
+  "workload": {
+    "replicas": 60,
+    "pod_cpu": 1.0,
+    "system_nodes": 2,
+    "burst_hold_seconds": 240,
+    "settle_seconds": 900
+  },
+  "node": {
+    "allocatable_overhead_vcpu": 0.3
+  },
+  "karpenter": {
+    "batch_idle_seconds": 1,
+    "batch_max_seconds": 10,
+    "instance_vcpu_options": [2, 4, 8, 16, 32],
+    "node_ready_median_seconds": 40,
+    "node_ready_sigma": 0.25,
+    "consolidate_after_seconds": 60,
+    "disruption_budget_fraction": 0.1,
+    "termination_seconds": 15,
+    "spot_share": 0.7
+  },
+  "cluster_autoscaler": {
+    "scan_interval_seconds": 10,
+    "instance_vcpu": 4,
+    "node_ready_median_seconds": 75,
+    "node_ready_sigma": 0.25,
+    "max_nodes": 30,
+    "scale_down_unneeded_seconds": 300,
+    "scale_down_delay_after_add_seconds": 300,
+    "max_empty_bulk_delete": 10,
+    "termination_seconds": 30
+  },
+  "pod_start": {
+    "median_seconds": 8,
+    "sigma": 0.3
+  },
+  "price": {
+    "on_demand_per_vcpu_hour": 0.048,
+    "spot_fraction_of_on_demand": 0.35
+  }
+}

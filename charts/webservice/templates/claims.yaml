@@ -1,0 +1,28 @@
+{{- if .Values.bucket.enabled }}
+apiVersion: platform.launchpad.io/v1alpha1
+kind: ObjectBucket
+metadata:
+  name: {{ include "webservice.bucketClaim" . }}
+  labels:
+    {{- include "webservice.labels" . | nindent 4 }}
+spec:
+  parameters:
+    versioning: {{ .Values.bucket.versioning }}
+{{- end }}
+{{- if .Values.postgres.enabled }}
+---
+apiVersion: platform.launchpad.io/v1alpha1
+kind: PostgresInstance
+metadata:
+  name: {{ include "webservice.postgresClaim" . }}
+  labels:
+    {{- include "webservice.labels" . | nindent 4 }}
+spec:
+  parameters:
+    size: {{ .Values.postgres.size }}
+    storageGB: {{ .Values.postgres.storageGB }}
+    engineVersion: {{ .Values.postgres.engineVersion | quote }}
+    multiAZ: {{ .Values.postgres.multiAZ }}
+  writeConnectionSecretToRef:
+    name: {{ include "webservice.postgresClaim" . }}
+{{- end }}

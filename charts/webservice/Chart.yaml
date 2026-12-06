@@ -1,0 +1,6 @@
+apiVersion: v2
+name: webservice
+description: The golden path chart. One small values file gives a service a hardened deployment, autoscaling, ingress, metrics, tracing and optional managed storage.
+type: application
+version: 0.3.0
+appVersion: "1.0.0"

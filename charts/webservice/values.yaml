@@ -1,0 +1,87 @@
+global:
+  team: ""
+  environment: dev
+  clusterName: ""
+  baseDomain: ""
+  certificateArn: ""
+  registry: ""
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+
+containerPort: 8080
+
+service:
+  port: 80
+
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 60
+  scaleUpStabilizationSeconds: 0
+  scaleDownStabilizationSeconds: 300
+
+probes:
+  liveness:
+    path: /healthz
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  readiness:
+    path: /readyz
+    initialDelaySeconds: 3
+    periodSeconds: 5
+
+ingress:
+  enabled: true
+  host: ""
+  path: /
+  healthCheckPath: /healthz
+
+metrics:
+  enabled: true
+  path: /metrics
+  interval: 15s
+
+tracing:
+  enabled: true
+  endpoint: http://gateway-collector.opentelemetry.svc:4317
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+  ingressCidrs:
+    - 10.0.0.0/8
+
+env: {}
+
+bucket:
+  enabled: false
+  versioning: true
+
+postgres:
+  enabled: false
+  size: small
+  storageGB: 20
+  engineVersion: "16"
+  multiAZ: false
+
+topologySpread:
+  enabled: true
+
+nodeSelector: {}
+tolerations: []

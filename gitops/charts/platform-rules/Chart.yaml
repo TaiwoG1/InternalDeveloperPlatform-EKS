@@ -1,0 +1,5 @@
+apiVersion: v2
+name: platform-rules
+description: Recording rules and alerts for the platform and for services built on the golden path.
+type: application
+version: 0.1.0

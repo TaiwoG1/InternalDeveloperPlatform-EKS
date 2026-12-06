@@ -1,0 +1,5 @@
+apiVersion: v2
+name: hub-config
+description: Configuration maps consumed by Backstage on the hub cluster.
+type: application
+version: 0.1.0

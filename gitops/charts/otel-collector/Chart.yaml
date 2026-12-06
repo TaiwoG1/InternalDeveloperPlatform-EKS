@@ -1,0 +1,5 @@
+apiVersion: v2
+name: otel-collector
+description: Gateway collector that receives OTLP from services, exports traces to the hub and derives request metrics from spans.
+type: application
+version: 0.1.0

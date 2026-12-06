@@ -1,0 +1,15 @@
+clusterName: ""
+nodeRole: ""
+capacityTypes:
+  - spot
+  - on-demand
+instanceCategories:
+  - c
+  - m
+  - r
+instanceGenerationGreaterThan: "4"
+cpuLimit: "200"
+memoryLimit: 800Gi
+consolidateAfter: 1m
+expireAfter: 336h
+volumeSize: 50Gi

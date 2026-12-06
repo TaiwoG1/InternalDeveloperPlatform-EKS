@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-app-config
+data:
+  app-config.extra.yaml: |
+{{ .Files.Get "files/app-config.extra.yaml" | replace "__BASE_DOMAIN__" .Values.baseDomain | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-env
+data:
+  baseUrl: https://backstage.{{ .Values.baseDomain }}

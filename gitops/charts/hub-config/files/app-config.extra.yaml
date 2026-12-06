@@ -1,0 +1,45 @@
+app:
+  title: Launchpad
+organization:
+  name: Launchpad Platform
+auth:
+  environment: production
+  providers:
+    guest: {}
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_TOKEN}
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Template, User, Group, Domain]
+  locations:
+    - type: url
+      target: https://github.com/TaiwoG1/InternalDeveloperPlatform-EKS/blob/main/backstage/catalog/all.yaml
+    - type: url
+      target: https://github.com/TaiwoG1/InternalDeveloperPlatform-EKS/blob/main/backstage/templates/new-service/template.yaml
+      rules:
+        - allow: [Template]
+argocd:
+  appLocatorMethods:
+    - type: config
+      instances:
+        - name: hub
+          url: https://argocd.__BASE_DOMAIN__
+          token: ${ARGOCD_AUTH_TOKEN}
+kubernetes:
+  serviceLocatorMethod:
+    type: multiTenant
+  clusterLocatorMethods:
+    - type: config
+      clusters:
+        - name: lp-dev
+          url: ${DEV_CLUSTER_URL}
+          authProvider: serviceAccount
+          skipTLSVerify: false
+          serviceAccountToken: ${DEV_CLUSTER_TOKEN}
+        - name: lp-prod
+          url: ${PROD_CLUSTER_URL}
+          authProvider: serviceAccount
+          skipTLSVerify: false
+          serviceAccountToken: ${PROD_CLUSTER_TOKEN}

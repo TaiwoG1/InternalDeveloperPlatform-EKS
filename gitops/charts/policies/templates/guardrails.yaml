@@ -1,0 +1,119 @@
+{{- $action := ternary "Enforce" "Audit" .Values.enforce }}
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-resource-requests
+  annotations:
+    policies.kyverno.io/title: Require resource requests
+    policies.kyverno.io/description: Every container must declare CPU and memory requests so that the scheduler and Karpenter can place it correctly.
+spec:
+  validationFailureAction: {{ $action }}
+  background: true
+  rules:
+    - name: containers-have-requests
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                {{- toYaml .Values.excludedNamespaces | nindent 16 }}
+      validate:
+        message: "CPU and memory requests are required on every container."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  requests:
+                    cpu: "?*"
+                    memory: "?*"
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    policies.kyverno.io/title: Disallow the latest tag
+    policies.kyverno.io/description: Images must use an explicit tag or digest so that a rollout is reproducible.
+spec:
+  validationFailureAction: {{ $action }}
+  background: true
+  rules:
+    - name: no-latest
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                {{- toYaml .Values.excludedNamespaces | nindent 16 }}
+      validate:
+        message: "Use an explicit image tag other than latest."
+        pattern:
+          spec:
+            containers:
+              - image: "!*:latest & *:*"
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-non-root
+  annotations:
+    policies.kyverno.io/title: Require non root containers
+    policies.kyverno.io/description: Containers must not run as root.
+spec:
+  validationFailureAction: {{ $action }}
+  background: true
+  rules:
+    - name: run-as-non-root
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                {{- toYaml .Values.excludedNamespaces | nindent 16 }}
+      validate:
+        message: "Set securityContext.runAsNonRoot to true."
+        anyPattern:
+          - spec:
+              securityContext:
+                runAsNonRoot: true
+          - spec:
+              containers:
+                - securityContext:
+                    runAsNonRoot: true
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-team-label
+  annotations:
+    policies.kyverno.io/title: Require a team label on workloads
+    policies.kyverno.io/description: Deployments must carry the team label so cost and ownership can be reported.
+spec:
+  validationFailureAction: {{ $action }}
+  background: true
+  rules:
+    - name: deployment-has-team
+      match:
+        any:
+          - resources:
+              kinds: ["Deployment"]
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                {{- toYaml .Values.excludedNamespaces | nindent 16 }}
+      validate:
+        message: "The label launchpad.io/team is required."
+        pattern:
+          metadata:
+            labels:
+              launchpad.io/team: "?*"

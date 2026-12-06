@@ -1,0 +1,80 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: launchpad-recording
+  labels:
+    app.kubernetes.io/part-of: launchpad
+spec:
+  groups:
+    - name: launchpad.service.rules
+      interval: 30s
+      rules:
+        - record: launchpad:http_requests:rate5m
+          expr: sum by (namespace, service) (rate(http_requests_total[5m]))
+        - record: launchpad:http_errors:rate5m
+          expr: sum by (namespace, service) (rate(http_requests_total{status=~"5.."}[5m]))
+        - record: launchpad:http_error_ratio:rate5m
+          expr: launchpad:http_errors:rate5m / clamp_min(launchpad:http_requests:rate5m, 1e-9)
+        - record: launchpad:http_error_ratio:rate1h
+          expr: |
+            sum by (namespace, service) (rate(http_requests_total{status=~"5.."}[1h]))
+            / clamp_min(sum by (namespace, service) (rate(http_requests_total[1h])), 1e-9)
+        - record: launchpad:http_error_ratio:rate6h
+          expr: |
+            sum by (namespace, service) (rate(http_requests_total{status=~"5.."}[6h]))
+            / clamp_min(sum by (namespace, service) (rate(http_requests_total[6h])), 1e-9)
+        - record: launchpad:http_latency_p95:5m
+          expr: |
+            histogram_quantile(0.95,
+              sum by (namespace, service, le) (rate(http_request_duration_seconds_bucket[5m])))
+        - record: launchpad:http_slow_ratio:rate5m
+          expr: |
+            1 - (
+              sum by (namespace, service) (rate(http_request_duration_seconds_bucket{le="{{ .Values.latencyThresholdSeconds }}"}[5m]))
+              / clamp_min(sum by (namespace, service) (rate(http_request_duration_seconds_count[5m])), 1e-9)
+            )
+    - name: launchpad.slo.alerts
+      rules:
+        - alert: ServiceErrorBudgetBurnFast
+          expr: |
+            launchpad:http_error_ratio:rate5m > (14.4 * (1 - {{ .Values.sloTarget }}))
+            and launchpad:http_error_ratio:rate1h > (14.4 * (1 - {{ .Values.sloTarget }}))
+          for: 2m
+          labels:
+            severity: page
+          annotations:
+            summary: "{{ "{{ $labels.service }}" }} is burning its error budget fast"
+            description: "The 5 minute and 1 hour error ratios are both above 14.4 times the budget for {{ "{{ $labels.namespace }}/{{ $labels.service }}" }}."
+        - alert: ServiceErrorBudgetBurnSlow
+          expr: |
+            launchpad:http_error_ratio:rate1h > (6 * (1 - {{ .Values.sloTarget }}))
+            and launchpad:http_error_ratio:rate6h > (6 * (1 - {{ .Values.sloTarget }}))
+          for: 15m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "{{ "{{ $labels.service }}" }} is burning its error budget steadily"
+            description: "The 1 hour and 6 hour error ratios are both above 6 times the budget for {{ "{{ $labels.namespace }}/{{ $labels.service }}" }}."
+    - name: launchpad.platform.alerts
+      rules:
+        - alert: PodsPendingTooLong
+          expr: sum by (cluster) (kube_pod_status_phase{phase="Pending"}) > 0
+          for: 10m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "Pods have been pending for more than 10 minutes on {{ "{{ $labels.cluster }}" }}"
+        - alert: NodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 5m
+          labels:
+            severity: page
+          annotations:
+            summary: "Node {{ "{{ $labels.node }}" }} has been not ready for 5 minutes"
+        - alert: RemoteWriteFailing
+          expr: sum by (cluster) (rate(prometheus_remote_storage_samples_failed_total[5m])) > 0
+          for: 10m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "Remote write from {{ "{{ $labels.cluster }}" }} is dropping samples"

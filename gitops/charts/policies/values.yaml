@@ -1,0 +1,13 @@
+enforce: false
+excludedNamespaces:
+  - kube-system
+  - kube-public
+  - kube-node-lease
+  - kyverno
+  - argocd
+  - monitoring
+  - tracing
+  - opentelemetry
+  - external-dns
+  - crossplane-system
+  - backstage

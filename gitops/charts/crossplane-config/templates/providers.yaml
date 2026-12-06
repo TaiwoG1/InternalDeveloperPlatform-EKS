@@ -1,0 +1,50 @@
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: aws
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: provider-aws
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-s3
+spec:
+  package: {{ .Values.providers.s3 }}
+  runtimeConfigRef:
+    name: aws
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-rds
+spec:
+  package: {{ .Values.providers.rds }}
+  runtimeConfigRef:
+    name: aws
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-ec2
+spec:
+  package: {{ .Values.providers.ec2 }}
+  runtimeConfigRef:
+    name: aws
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Function
+metadata:
+  name: function-patch-and-transform
+spec:
+  package: {{ .Values.functions.patchAndTransform }}
+---
+apiVersion: aws.upbound.io/v1beta1
+kind: ProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: PodIdentity

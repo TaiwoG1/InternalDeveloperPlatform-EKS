@@ -1,0 +1,3 @@
+clusterName: ""
+internalDomain: platform.internal
+replicas: 2

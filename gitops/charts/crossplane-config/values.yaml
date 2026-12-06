@@ -1,0 +1,11 @@
+region: us-east-2
+clusterName: ""
+vpcId: ""
+privateSubnetIds: ""
+nodeSecurityGroupId: ""
+providers:
+  s3: xpkg.upbound.io/upbound/provider-aws-s3:v1.17.0
+  rds: xpkg.upbound.io/upbound/provider-aws-rds:v1.17.0
+  ec2: xpkg.upbound.io/upbound/provider-aws-ec2:v1.17.0
+functions:
+  patchAndTransform: xpkg.upbound.io/crossplane-contrib/function-patch-and-transform:v0.8.2
